@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#cfe6f6">
+<title>小猫屋</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+html, body { margin: 0; height: 100%; background: #cfe6f6; color: #3a3a50; font: 15px/1.6 system-ui, sans-serif; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+#msg { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 700; }
+#bar { position: fixed; left: 50%; bottom: 14px; z-index: 2; transform: translateX(-50%); display: none; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border: 2px solid #3a3a50; border-radius: 12px; background: #fffaf2; box-shadow: 0 3px 0 rgba(58, 58, 80, .3); font-weight: 700; white-space: nowrap; }
+#bar button { padding: 5px 12px; border: 2px solid #3a3a50; border-radius: 9px; background: #f6c64a; color: #3a3a50; font: inherit; font-weight: 800; }
+#bar .x { padding: 0 4px; border: 0; background: none; }
+@media (display-mode: standalone) { #bar { display: none !important; } }
+</style>
+</head>
+<body>
+<div id="msg">小猫屋正在开门…</div>
+<iframe id="f" title="小猫屋" hidden></iframe>
+<div id="bar"><span>把小猫屋装到电脑上</span><button id="go" type="button">安装</button><button class="x" id="no" type="button" aria-label="先不装">×</button></div>
+<script>
+(function () {
+  var hash = location.hash.match(/k=([A-Za-z0-9_-]{16,128})/);
+  if (hash) { try { localStorage.setItem('k', hash[1]); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  var k = null; try { k = localStorage.getItem('k'); } catch (e) {}
+  var f = document.getElementById('f'), msg = document.getElementById('msg'), shown = '';
+  if (!k) { msg.textContent = '这个链接少了一截，找给你链接的人再要一次～'; return; }
+  function last() { try { return localStorage.getItem('u'); } catch (e) { return null; } }
+  function get() {
+    return fetch('current.json?t=' + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j && /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(j.u)) { try { localStorage.setItem('u', j.u); } catch (e) {} return j.u; }
+        return last();
+      })
+      .catch(last);
+  }
+  function show(u) {
+    if (!u) { msg.textContent = '小猫屋暂时打不开，过一会儿再来～'; return; }
+    if (u === shown) return;
+    shown = u; f.src = u + '/?k=' + encodeURIComponent(k); f.hidden = false; msg.hidden = true;
+  }
+  get().then(show);
+  setInterval(function () { get().then(show); }, 300000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  var ev = null, bar = document.getElementById('bar');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ev = e; bar.style.display = 'flex'; });
+  document.getElementById('go').onclick = function () { if (ev) ev.prompt(); ev = null; bar.style.display = 'none'; };
+  document.getElementById('no').onclick = function () { bar.style.display = 'none'; };
+  window.addEventListener('appinstalled', function () { bar.style.display = 'none'; });
+})();
+</script>
+</body>
+</html>
