@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#cfe6f6">
+<link rel="icon" href="icon-192.png">
+<title>小猫屋</title>
+<style>
+  :root { --ink:#2c2035; --red:#d8343b; --red2:#a8222a; --gold:#f2c14e; --paper:#fff8ee; --sky:#cfe6f6; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; }
+  body { background:var(--sky); color:var(--ink); font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100%;
+         padding:calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 16px);
+         background-image:linear-gradient(rgba(255,255,255,.18) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.18) 2px,transparent 2px);
+         background-size:24px 24px; user-select:none; -webkit-user-select:none; }
+  .lanterns { position:fixed; top:env(safe-area-inset-top); left:0; right:0; display:flex; justify-content:space-between; padding:0 22px; pointer-events:none; }
+  .lantern { width:28px; display:flex; flex-direction:column; align-items:center; animation:sway 3.2s ease-in-out infinite; transform-origin:top center; }
+  .lantern:nth-child(2) { animation-delay:-1.6s; }
+  .lantern i { display:block; }
+  .lantern .rope { width:2px; height:18px; background:var(--ink); }
+  .lantern .cap { width:16px; height:4px; background:var(--gold); }
+  .lantern .body { width:28px; height:24px; background:var(--red); box-shadow:inset 0 -4px 0 var(--red2), inset 4px 0 0 #e8585e; position:relative; }
+  .lantern .body::after { content:"福"; position:absolute; inset:0; color:var(--gold); font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .lantern .tassel { width:4px; height:10px; background:var(--gold); }
+  @keyframes sway { 0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(5deg)} }
+  @media (prefers-reduced-motion:reduce){ .lantern{animation:none} }
+  .card { width:100%; max-width:380px; background:var(--paper); border:4px solid var(--ink); box-shadow:6px 6px 0 var(--ink);
+          padding:22px 18px 18px; display:flex; flex-direction:column; align-items:center; gap:12px; position:relative; }
+  .card::before { content:""; position:absolute; top:-4px; left:16px; right:16px; height:8px; background:var(--red); border-left:4px solid var(--ink); border-right:4px solid var(--ink); }
+  .cat { width:132px; height:132px; image-rendering:pixelated; image-rendering:crisp-edges; }
+  h1 { margin:0; font-size:28px; letter-spacing:4px; }
+  h1 b { color:var(--red); }
+  .tip { margin:0; font-size:15px; line-height:1.6; text-align:center; }
+  .tip.err { color:var(--red2); font-weight:600; }
+  textarea { width:100%; min-height:92px; resize:none; border:3px solid var(--ink); background:#fff; padding:10px; font-size:16px; line-height:1.4;
+             color:var(--ink); border-radius:0; outline:none; user-select:text; -webkit-user-select:text; }
+  textarea:focus { border-color:var(--red); }
+  .row { display:flex; gap:10px; width:100%; }
+  button { flex:1; font:inherit; font-size:18px; font-weight:700; padding:12px 8px; border:3px solid var(--ink); background:#fff; color:var(--ink);
+           box-shadow:3px 3px 0 var(--ink); border-radius:0; cursor:pointer; touch-action:manipulation; }
+  button:active { transform:translate(3px,3px); box-shadow:0 0 0 var(--ink); }
+  button.main { background:var(--red); color:#fff; }
+  .link { background:none; border:none; box-shadow:none; color:#6b5f73; font-size:14px; font-weight:400; text-decoration:underline; padding:6px; flex:none; }
+  .link:active { transform:none; }
+  .dots::after { content:""; animation:dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="lanterns" aria-hidden="true">
+  <div class="lantern"><i class="rope"></i><i class="cap"></i><i class="body"></i><i class="cap"></i><i class="tassel"></i></div>
+  <div class="lantern"><i class="rope"></i><i class="cap"></i><i class="body"></i><i class="cap"></i><i class="tassel"></i></div>
+</div>
+
+<div class="card">
+  <img class="cat" src="icon-512.png" alt="">
+  <h1>小猫<b>屋</b></h1>
+
+  <section id="vPaste" hidden style="width:100%;display:flex;flex-direction:column;gap:12px;align-items:center">
+    <p class="tip">把她发你的链接粘贴到这里</p>
+    <textarea id="box" placeholder="长按这里，选「粘贴」" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="tip err" id="pasteErr" hidden></p>
+    <div class="row">
+      <button id="btnPaste">粘贴</button>
+      <button class="main" id="btnGo">进屋</button>
+    </div>
+    <button class="link" id="btnBack" hidden>不换了，回去</button>
+  </section>
+
+  <section id="vLoad" hidden style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center">
+    <p class="tip"><span class="dots">正在进屋</span></p>
+  </section>
+
+  <section id="vFail" hidden style="width:100%;display:flex;flex-direction:column;gap:12px;align-items:center">
+    <p class="tip err" id="failMsg">小猫屋暂时打不开，过一会儿再点一下</p>
+    <div class="row"><button class="main" id="btnRetry">重试</button></div>
+    <button class="link" id="btnRepaste">重新粘贴链接</button>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var START = 'current.json';
+  var K = 'room_k', U = 'room_u', LAST = 'room_last';
+  var HOST_OK = /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function get(n) { try { return localStorage.getItem(n) || ''; } catch (e) { return ''; } }
+  function put(n, v) { try { localStorage.setItem(n, v); } catch (e) {} }
+
+  function show(which) {
+    ['vPaste', 'vLoad', 'vFail'].forEach(function (id) { $(id).hidden = id !== which; });
+  }
+
+  function parseLink(text) {
+    text = (text || '').trim();
+    var mk = text.match(/[?#&]k=([A-Za-z0-9_-]{8,128})/);
+    var mu = text.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+    return { k: mk ? mk[1] : '', u: mu ? mu[0].toLowerCase() : '' };
+  }
+
+  function withTimeout(ms, work) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, ms);
+      work(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } });
+    });
+  }
+
+  function fetchCurrent() {
+    return withTimeout(6000, function (fin) {
+      fetch(START + '?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          var u = j && typeof j.u === 'string' ? j.u.trim().replace(/\/+$/, '') : '';
+          fin(HOST_OK.test(u) ? u.toLowerCase() : null);
+        })
+        .catch(function () { fin(null); });
+    });
+  }
+
+  // 试一下能不能连上：拉一张公开的小图，拉到了才算通（不带钥匙）
+  function probe(u) {
+    return withTimeout(8000, function (fin) {
+      var img = new Image();
+      img.onload = function () { fin(true); };
+      img.onerror = function () { fin(false); };
+      img.src = u + '/static/icon-192.png?t=' + Date.now();
+    }).then(function (v) { return v === true; });
+  }
+
+  function fail(msg) {
+    $('failMsg').textContent = msg || '小猫屋暂时打不开，过一会儿再点一下';
+    show('vFail');
+  }
+
+  var busy = false;
+  function enter(manual) {
+    if (busy) return;
+    var k = get(K);
+    if (!k) { openPaste(false); return; }
+    busy = true;
+    show('vLoad');
+    fetchCurrent().then(function (fresh) {
+      if (fresh) put(U, fresh);
+      var u = fresh || get(U);
+      if (!u) { busy = false; fail(); return; }
+      var target = u + '/?k=' + encodeURIComponent(k);
+      // 刚跳过去又被退回来（多半是链接作废了），别来回打转
+      var last = {};
+      try { last = JSON.parse(get(LAST) || '{}'); } catch (e) {}
+      if (!manual && last.to === target && Date.now() - (last.at || 0) < 20000) {
+        busy = false;
+        fail('进不去小猫屋。过一会儿再点重试；还不行就找她要一条新链接，点下面重新粘贴');
+        return;
+      }
+      probe(u).then(function (ok) {
+        busy = false;
+        if (!ok) { fail(); return; }
+        put(LAST, JSON.stringify({ to: target, at: Date.now() }));
+        location.replace(target);
+      });
+    });
+  }
+
+  function openPaste(canBack) {
+    $('box').value = '';
+    $('pasteErr').hidden = true;
+    $('btnBack').hidden = !canBack;
+    show('vPaste');
+  }
+
+  $('btnPaste').addEventListener('click', function () {
+    var box = $('box');
+    function manual() {
+      box.focus();
+      $('pasteErr').textContent = '读不到剪贴板，长按上面的框，选「粘贴」';
+      $('pasteErr').hidden = false;
+    }
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) { manual(); return; }
+      navigator.clipboard.readText().then(function (t) {
+        if (t) { box.value = t; $('pasteErr').hidden = true; } else manual();
+      }).catch(manual);
+    } catch (e) { manual(); }
+  });
+
+  $('btnGo').addEventListener('click', function () {
+    var p = parseLink($('box').value);
+    if (!p.k) {
+      $('pasteErr').textContent = '这条链接不对，找她要一下';
+      $('pasteErr').hidden = false;
+      return;
+    }
+    put(K, p.k);
+    if (p.u) put(U, p.u);
+    put(LAST, '');
+    enter(true);
+  });
+
+  $('btnBack').addEventListener('click', function () { enter(true); });
+  $('btnRetry').addEventListener('click', function () { put(LAST, ''); enter(true); });
+  $('btnRepaste').addEventListener('click', function () { openPaste(!!get(K)); });
+
+  enter(false);
+})();
+</script>
+</body>
+</html>
